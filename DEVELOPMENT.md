@@ -270,6 +270,10 @@ Implementation:
 | Paint mode: painting (color, bump, flatten), bump normals, tile undo | done (`src/core/paint`); formulas checked against paint.md, stored images load unchanged |
 | Paint mode: matcap shading with bump, material layers, saving paint data | done (`src/app`, `src/core/paint`, `src/io`); saved files load back identically and open in Sculptris Alpha 6 without visible differences (checked by hand 2026-10-21) |
 
+Planned: a retopology mode (an iterative quad remesh for further work in
+Blender). Milestones, data model and acceptance criteria are in
+[docs/retopo-plan.md](docs/retopo-plan.md).
+
 ## License
 
 bildhauer is released under the MIT License, see [LICENSE](LICENSE). This
