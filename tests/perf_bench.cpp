@@ -2,8 +2,8 @@
 // the undo copy, loading, saving and memory. Not a test; tools/perf-bench.ps1
 // runs it on the PC and the tablet with the same model files.
 //
-// Usage: perf_bench --generate <triangles> <file.sc1>
-//        perf_bench <file.sc1> --device <name> --out <file.csv>
+// Usage: perf_bench --generate <triangles> <file.bh>
+//        perf_bench <file.bh|file.sc1> --device <name> --out <file.csv>
 //
 // Each model gets a process of its own, so that peak memory belongs to it.
 
@@ -30,7 +30,8 @@
 #include "core/pick.h"
 #include "core/relax.h"
 #include "core/symmetry.h"
-#include "io/sc1.h"
+#include "io/bh.h"
+#include "io/binary.h"
 #include "test_util.h"
 
 using namespace bh;
@@ -124,12 +125,10 @@ void generate(int triangles, const std::string& path) {
   m.updateGeometry();
   symmetryOn(m);
   m.updateGeometry();
-  Sc1File file;
-  meshToSc1(m, file);
   std::vector<uint8_t> bytes;
-  std::string error;
-  if (!writeSc1(file, bytes, &error) || !writeBinaryFile(path, bytes)) {
-    std::fprintf(stderr, "cannot write %s: %s\n", path.c_str(), error.c_str());
+  writeBh(m, ExportTransform{}, nullptr, nullptr, bytes);
+  if (!writeBinaryFile(path, bytes)) {
+    std::fprintf(stderr, "cannot write %s\n", path.c_str());
     std::exit(1);
   }
   std::printf("%s: %d triangles, %.1f MiB\n", path.c_str(), m.numTriangles(), double(bytes.size()) / (1024 * 1024));
@@ -269,7 +268,7 @@ int main(int argc, char** argv) {
     else path = a;
   }
   if (path.empty() || csv.empty()) {
-    std::fprintf(stderr, "usage: perf_bench <file.sc1> --device <name> --out <file.csv>\n");
+    std::fprintf(stderr, "usage: perf_bench <file.bh|file.sc1> --device <name> --out <file.csv>\n");
     return 2;
   }
   Report report;
@@ -282,21 +281,20 @@ int main(int argc, char** argv) {
   std::string error;
   const Stats load = timed(3, [&] {
     std::vector<uint8_t> bytes;
-    Sc1File file;
-    base = Mesh{};
-    if (!readBinaryFile(path, bytes) || !readSc1(bytes, file, &error) || !sc1ToMesh(file, base, &error)) {
+    ModelFile file;
+    if (!readBinaryFile(path, bytes) || !readModel(bytes, file, &error)) {
       std::fprintf(stderr, "cannot load %s: %s\n", path.c_str(), error.c_str());
       std::exit(1);
     }
+    base = std::move(file.mesh);
   });
   report.triangles = base.numTriangles();
-  report.row("load", "sc1", 0, load);
-  const std::string temporary = csv + ".tmp.sc1";
-  report.row("save", "sc1", 0, timed(3, [&] {
-    Sc1File file;
-    meshToSc1(base, file);
+  report.row("load", "bh", 0, load);
+  const std::string temporary = csv + ".tmp.bh";
+  report.row("save", "bh", 0, timed(3, [&] {
     std::vector<uint8_t> bytes;
-    if (!writeSc1(file, bytes, &error) || !writeBinaryFile(temporary, bytes)) std::exit(1);
+    writeBh(base, ExportTransform{}, nullptr, nullptr, bytes);
+    if (!writeBinaryFile(temporary, bytes)) std::exit(1);
   }));
   std::remove(temporary.c_str());
   report.row("undo", "copy", 0, timed(5, [&] { Mesh copy = base; }), 0, 0, 0, 0, 0, 0, 0,

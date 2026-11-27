@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <vector>
 
-#include "io/sc1.h"
+#include "io/binary.h"
 
 namespace bh {
 

@@ -16,11 +16,11 @@ void frameModel();
 // The side the camera looks from when it sits on a world axis, as the axis
 // gizmo names it ("View from +X (right)"); null between the axes.
 const char* axisViewName(const Camera& camera);
-// Loads an .sc1; a painted file opens in paint mode. On failure the current
-// model stays.
+// Loads a .bh, or imports a Sculptris .sc1; a painted file opens in paint
+// mode. On failure the current model stays.
 bool loadModel(const std::string& path, std::string* error);
 bool saveModel(const std::string& path, std::string* error);
-// <name>_bildhauer.sc1 beside the loaded file, so originals stay untouched.
+// <name>.bh beside the loaded file (an imported .sc1 is never overwritten).
 std::string defaultSavePath();
 
 // The File menu. Save writes to the file chosen with Save as (asking the

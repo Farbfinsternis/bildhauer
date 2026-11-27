@@ -13,7 +13,7 @@
 namespace bh {
 
 struct ObjExport {
-  float scale = 1.0f;    // p' = scale * p + offset (.sc1 extraA, extraVec)
+  float scale = 1.0f;    // p' = scale * p + offset (ModelFile::exportTransform)
   Vec3 offset;
   bool normals = false;  // "Export vertex normals in OBJ"
   const TextureMapping* uvs = nullptr;  // paint mode: write vt and v/vt faces

@@ -15,6 +15,7 @@
 
 #include "core/paint.h"
 #include "core/texmap.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 
@@ -564,7 +565,7 @@ void testTangents(const Mesh& m, const TextureMapping& map) {
 }
 
 // Paints, adds a layer, saves with paint data, loads again: everything back.
-void testSave(const Mesh& m, const TextureMapping& map, const Sc1File& original) {
+void testSave(const Mesh& m, const TextureMapping& map) {
   Canvas canvas(m, map, kSize, kSize);
   canvas.material(0).matcap = "bildhauer:clay";
   const Texels& tx = canvas.texels();
@@ -584,20 +585,17 @@ void testSave(const Mesh& m, const TextureMapping& map, const Sc1File& original)
   s.target = slot;
   canvas.dab(tx.pos[c], s);
 
-  Sc1File file = original;
-  meshToSc1(m, file, map, canvas);
   std::vector<uint8_t> data;
   std::string err;
-  Sc1File back;
-  Mesh mb;
-  Sc1Texturing tex;
-  TextureMapping mapBack;
-  bool ok = writeSc1(file, data, &err) && readSc1(data, back, &err) && sc1ToMesh(back, mb, &err) &&
-            decodeTexturing(back, tex, &err) && texturingToMapping(tex, mb, mapBack, &err);
+  writeBh(m, ExportTransform{}, &map, &canvas, data);
+  ModelFile back;
+  bool ok = readBh(data, back, &err) && back.painted;
   check(ok, "save: paint data written and read back" + (err.empty() ? "" : " (" + err + ")"));
   if (!ok) return;
-  Canvas loaded(mb, mapBack, tex.color.w, tex.color.h);
-  ok = texturingToCanvas(tex, loaded, &err);
+  const Mesh& mb = back.mesh;
+  const TextureMapping& mapBack = back.map;
+  Canvas loaded(mb, mapBack, back.imageWidth, back.imageHeight);
+  ok = paintToCanvas(back, loaded, &err);
   check(ok, "save: canvas loads" + (err.empty() ? "" : " (" + err + ")"));
   if (!ok) return;
   check(loaded.colorImage() == canvas.colorImage() && loaded.heights() == canvas.heights(), "save: images identical");
@@ -616,10 +614,9 @@ void testSave(const Mesh& m, const TextureMapping& map, const Sc1File& original)
     uvs = mapBack.corners[t] == map.corners[t] && mapBack.chart[t] == map.chart[t];
   check(uvs, "save: UVs, corners and charts identical");
   // Saving the loaded file again gives the same bytes.
-  Sc1File again = back;
-  meshToSc1(mb, again, mapBack, loaded);
   std::vector<uint8_t> data2;
-  check(writeSc1(again, data2, &err) && data2 == data, "save: a second save is byte-identical");
+  writeBh(mb, ExportTransform{}, &mapBack, &loaded, data2);
+  check(data2 == data, "save: a second save is byte-identical");
 }
 
 void testFile(const std::string& path) {
@@ -645,7 +642,7 @@ void testFile(const std::string& path) {
   testHeightmask(m, map);
   testMasks(m, map);
   testTangents(m, map);
-  testSave(m, map, file);
+  testSave(m, map);
 
   if (file.hasTexturing) {
     Sc1Texturing tex;
@@ -665,9 +662,6 @@ void testFile(const std::string& path) {
     for (size_t i = 0; i < tex.color.pixels.size(); ++i)
       if (painted.colorImage()[i] != uint32_t(tex.color.pixels[i])) same = false;
     check(same && painted.heights() == tex.bump.pixels, "stored images kept unchanged");
-    std::vector<uint8_t> encoded;
-    encodeTexturing(tex, encoded);
-    check(encoded == file.texturing, "stored texturing block re-encodes byte-identically");
     TextureMapping storedMap = stored;
     testTangents(m, storedMap);
   }

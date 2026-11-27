@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
                 .setOnCancelListener(dialog -> pickerOpen = false).show();
         } else {
             // Freeze the export before the system picker pauses the GL surface.
-            exportSnapshot = new File(getCacheDir(), action == 2 ? "export.sc1" : "export.obj");
+            exportSnapshot = new File(getCacheDir(), action == 2 ? "export.bh" : "export.obj");
             final File snapshot = exportSnapshot;
             view.queueEvent(() -> {
                 view.drainPen(false);
@@ -117,7 +117,7 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(action == 1 ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(action == 1 ? "*/*" : "application/octet-stream");
-        if (action != 1) intent.putExtra(Intent.EXTRA_TITLE, action == 2 ? "bildhauer.sc1" : "bildhauer.obj");
+        if (action != 1) intent.putExtra(Intent.EXTRA_TITLE, action == 2 ? "bildhauer.bh" : "bildhauer.obj");
         try { startActivityForResult(intent, action); }
         catch (android.content.ActivityNotFoundException e) { pickerOpen = false; toast("No document picker is available"); }
     }
@@ -131,7 +131,7 @@ public final class MainActivity extends Activity {
         files.execute(() -> {
             try {
                 if (request == 1) {
-                    File input = new File(getCacheDir(), "import.sc1");
+                    File input = new File(getCacheDir(), "import.model");  // .bh or .sc1, told apart by content
                     try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(input)) {
                         copy(in, out, 64L * 1024 * 1024);
                     }
@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
             int result = nativeFrame();
             if (benchPending) {
                 benchPending = false;
-                nativeBench(new File(getFilesDir(), "bench.sc1").getAbsolutePath());
+                nativeBench(new File(getFilesDir(), "bench.model").getAbsolutePath());
             }
             int action = result & 0xff;
             if (action != 0) runOnUiThread(() -> chooseFile(action));

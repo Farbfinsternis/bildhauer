@@ -22,6 +22,7 @@
 #include "core/subdivide.h"
 #include "core/symmetry.h"
 #include "core/tessellate.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 

@@ -36,8 +36,12 @@ down.
 - **Shape your strokes with brush masks** (stencil images).
 - **Paint your model:** color, bump detail and material layers with matcaps
   (clay, gold and your own images).
-- **Open and save Sculptris files (.sc1).** Your old Sculptris models open
-  in bildhauer, and files saved by bildhauer open in Sculptris.
+- **Save your models as .bh files,** bildhauer's own format, which keeps
+  everything: the shape, the mask, symmetry and your paint.
+- **Bring your old Sculptris models along.** File > Open also opens Sculptris
+  files (.sc1), including those saved by bildhauer 0.1.4 and earlier. Saving
+  writes a .bh file next to it; the .sc1 stays untouched. bildhauer no longer
+  writes .sc1 files.
 - **Export as OBJ** (File > Export OBJ) to keep working on your model in
   Blender, ZBrush, Maya or any other 3D program.
 - **Sculpt on the go** on an Android tablet or phone, with a pen or just your

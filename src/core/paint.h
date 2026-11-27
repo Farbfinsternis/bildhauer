@@ -158,7 +158,7 @@ class Canvas {
   // 0x57 in 8 x 8 checks), the rest gray 0x66; heights neutral.
   Canvas(const Mesh& mesh, const TextureMapping& map, int width, int height);
 
-  // Replaces both layers with stored images (.sc1 texturing block: color
+  // Replaces both layers with stored images (model file: color
   // 0xAABBGGRR, bump heights), each width x height.
   bool loadImages(const std::vector<int32_t>& color, const std::vector<int32_t>& bump, std::string* error);
 

@@ -1,8 +1,8 @@
 #pragma once
 
-// Sculptris .sc1 files, as described in re/docs/sc1-format.md. Reading
-// accepts every known version; writing always produces version 8 (like
-// Sculptris Alpha 6).
+// Sculptris .sc1 files, as described in re/docs/sc1-format.md: imported
+// only. Reading accepts every known version; bildhauer saves its own .bh
+// format (io/bh.h) and never writes .sc1.
 
 #include <array>
 #include <cstdint>
@@ -13,6 +13,7 @@
 #include "core/paint.h"
 #include "core/texmap.h"
 #include "core/vec3.h"
+#include "io/bh.h"
 
 namespace bh {
 
@@ -80,34 +81,17 @@ bool decodeTexturing(const Sc1File& file, Sc1Texturing& out, std::string* error)
 // slot = file triangle; patch = chart).
 bool texturingToMapping(const Sc1Texturing& tex, const Mesh& mesh, TextureMapping& out, std::string* error);
 
-// Puts the stored images and material slots into a canvas of the images'
-// size.
-bool texturingToCanvas(const Sc1Texturing& tex, Canvas& canvas, std::string* error);
-
-// The texturing block in the layout of extension version 8.
-void encodeTexturing(const Sc1Texturing& tex, std::vector<uint8_t>& out);
-
-// Paint data of a mesh as meshToSc1 writes it: texverts refer to file
-// vertices, triangles in file order, charts as patches, packed vertex
-// normals.
-void paintToTexturing(const Mesh& mesh, const TextureMapping& map, const Canvas& canvas, Sc1Texturing& out);
-
 bool readSc1(const std::vector<uint8_t>& data, Sc1File& out, std::string* error);
-bool writeSc1(const Sc1File& file, std::vector<uint8_t>& out, std::string* error);
-
-bool readBinaryFile(const std::string& path, std::vector<uint8_t>& out);
-bool writeBinaryFile(const std::string& path, const std::vector<uint8_t>& data);
 
 // Builds the stored mesh (with symmetry: only the +x half, as Sculptris keeps
 // it in memory). Vertex and triangle slots equal the file indices. Quad
 // diagonals from the polygon list are marked on the edges.
 bool sc1ToMesh(const Sc1File& file, Mesh& mesh, std::string* error);
 
-// Replaces the geometry in `file` with the mesh (active elements in slot
-// order). Extension values are kept; paint data is dropped, since it no
-// longer matches the topology.
-void meshToSc1(const Mesh& mesh, Sc1File& file);
-// The same with paint data.
-void meshToSc1(const Mesh& mesh, Sc1File& file, const TextureMapping& map, const Canvas& canvas);
+// The whole file as a ModelFile (imported = true): the mesh, the export
+// transform and, for a painted file, its UVs, images and material slots. If
+// the paint data cannot be decoded, the mesh is still returned and
+// out.warning says why.
+bool importSc1(const Sc1File& file, ModelFile& out, std::string* error);
 
 }  // namespace bh

@@ -10,6 +10,7 @@
 
 #include "core/subdivide.h"
 #include "core/texmap.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 

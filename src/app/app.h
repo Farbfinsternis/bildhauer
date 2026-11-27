@@ -17,7 +17,8 @@
 #include "core/paint.h"
 #include "core/pick.h"
 #include "core/texmap.h"
-#include "io/sc1.h"
+#include "io/bh.h"
+#include "io/binary.h"
 
 namespace bh::viewer {
 
@@ -45,7 +46,7 @@ struct App {
   int viewX = 0, viewY = 0, viewW = 1280, viewH = 800;
 
   Mesh mesh;
-  Sc1File file;          // keeps extension values for saving
+  ExportTransform exportTransform;  // stored in the model file, used by OBJ export
   std::string path;      // file the model came from, empty for a new one
   std::string savePath;  // where Save writes without asking; empty: ask first
   bool modified = false;

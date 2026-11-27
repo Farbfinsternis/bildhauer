@@ -130,8 +130,8 @@ int runSnapshot(const SnapshotOptions& o) {
   }
   if (!o.exportObj.empty()) {
     ObjExport options;
-    options.scale = app.file.extraA;
-    options.offset = app.file.extraVec;
+    options.scale = app.exportTransform.scale;
+    options.offset = app.exportTransform.offset;
     options.normals = app.exportNormals;
     if (app.paintMode) options.uvs = &app.texmap;
     std::string err;

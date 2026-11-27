@@ -1,8 +1,8 @@
 #include "platform/windows/host.h"
 // bildhauer viewer: Win32 + OpenGL, UI with Dear ImGui (third_party/imgui).
 //
-//   bildhauer [file.sc1]      (without a file: an icosphere)
-//   bildhauer [file.sc1] --snapshot out.png [--demo] [--paint] [--save]
+//   bildhauer [file.bh|file.sc1]   (without a file: an icosphere; .sc1 is imported)
+//   bildhauer [file] --snapshot out.png [--demo] [--paint] [--save]
 //                             [--symmetry-off] [--bump-normals] [--no-ui] [--frames N]
 //                             [--brush-mask image] [--brush-texture image]
 //                             [--heightmask] [--cavity] [--export-obj file.obj] [--obj-normals]

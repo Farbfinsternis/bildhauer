@@ -554,7 +554,9 @@ Java_org_bildhauer_app_MainActivity_nativeInit(JNIEnv* env, jclass, jstring dire
     if (ImGui::GetCurrentContext()) { ImGui_ImplOpenGL3_Shutdown(); ImGui::DestroyContext(); }
     density = scale;
     setMobileDensity(scale);
-    recovery = text(env,directory) + "/recovery.sc1";
+    recovery = text(env,directory) + "/recovery.bh";
+    // Versions up to 0.1.4 kept the session as recovery.sc1.
+    const std::string oldRecovery = text(env,directory) + "/recovery.sc1";
     if (!initialized) {
       for (int i=0;i<int(app.sliders.size());++i) app.sliders[i]=defaultSliders(Tool(i));
       app.undoBudget = 256 * 1024 * 1024;
@@ -564,10 +566,18 @@ Java_org_bildhauer_app_MainActivity_nativeInit(JNIEnv* env, jclass, jstring dire
       // Like Sculptris, a launch starts with the sphere. Only an activity that
       // Android killed in the background (e.g. behind the file picker) and now
       // recreates gets its session back.
-      if (restore && readBinaryFile(recovery,bytes)) {
-        if (loadModel(recovery,&error)) { app.path.clear(); app.modified = true; app.status = "Recovered the last session"; }
-        else app.status = "Recovery could not be loaded: " + error;
+      if (restore) {
+        std::string from = recovery;
+        if (!readBinaryFile(from,bytes)) from = oldRecovery;
+        if (readBinaryFile(from,bytes)) {
+          if (loadModel(from,&error)) {
+            app.path.clear(); app.savePath.clear(); app.modified = true; app.status = "Recovered the last session";
+          } else {
+            app.status = "Recovery could not be loaded: " + error;
+          }
+        }
       }
+      std::remove(oldRecovery.c_str());
       initialized = true;
     }
     initMobileRendering();
@@ -746,15 +756,17 @@ Java_org_bildhauer_app_MainActivity_nativeFile(JNIEnv* env,jclass,jint action,js
   std::string path=text(env,filename),error;
   bool ok=false;
   if (action==1) {
-    std::vector<uint8_t> bytes; Sc1File file;
+    // A .bh, or a Sculptris .sc1 to import: the picker hands over a copy, so
+    // what it is shows only in its first bytes.
+    std::vector<uint8_t> bytes; ModelFile file;
     if (!readBinaryFile(path,bytes)) error="Cannot read the selected file";
-    else if (readSc1(bytes,file,&error)) {
-      if (file.hasTexturing) error="Painted files will be supported in a later Android version";
-      else if ((ok=loadModel(path,&error))) { app.path.clear(); saveRecovery(); invalidateMobileGeometry(); }
+    else if (readModel(bytes,file,&error)) {
+      if (file.painted) error="Painted files will be supported in a later Android version";
+      else if ((ok=loadModel(path,&error))) { app.path.clear(); app.savePath.clear(); saveRecovery(); invalidateMobileGeometry(); }
     }
   } else if (action==2) ok=saveModel(path,&error);
   else if (action==3) {
-    ObjExport options; options.scale=app.file.extraA; options.offset=app.file.extraVec;
+    ObjExport options; options.scale=app.exportTransform.scale; options.offset=app.exportTransform.offset;
     ok=writeObj(path,app.mesh,options,&error);
   }
   app.status=ok ? (action==1 ? "Opened model" : "Snapshot ready to save") : error;

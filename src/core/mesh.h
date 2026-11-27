@@ -48,7 +48,7 @@ struct Edge {
 struct Triangle {
   bool active = false;
   bool logged = false;    // in the change log (Mesh::takeChanges)
-  bool fileFlag = false;  // triangle flag from the .sc1 file
+  bool fileFlag = false;  // triangle flag stored in the model file (Sculptris: hidden)
   std::array<int, 3> v{-1, -1, -1};
   std::array<int, 3> e{-1, -1, -1};  // e0 = (v0,v1), e1 = (v1,v2), e2 = (v2,v0)
   Vec3 normal;

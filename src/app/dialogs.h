@@ -8,7 +8,10 @@
 
 namespace bh::viewer {
 
-constexpr const char* kSc1Filter = "Sculptris models (*.sc1)\0*.sc1\0All files\0*.*\0";
+// Open reads .bh and imports Sculptris .sc1; Save writes .bh only.
+constexpr const char* kOpenFilter =
+    "Models (*.bh, *.sc1)\0*.bh;*.sc1\0bildhauer models (*.bh)\0*.bh\0Sculptris models (*.sc1)\0*.sc1\0All files\0*.*\0";
+constexpr const char* kBhFilter = "bildhauer models (*.bh)\0*.bh\0All files\0*.*\0";
 constexpr const char* kObjFilter = "Wavefront OBJ (*.obj)\0*.obj\0All files\0*.*\0";
 constexpr const char* kImageFilter = "Images\0*.png;*.jpg;*.jpeg;*.bmp;*.tif\0All files\0*.*\0";
 

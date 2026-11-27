@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "io/obj.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 

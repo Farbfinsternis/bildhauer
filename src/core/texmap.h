@@ -23,7 +23,7 @@ struct TexVert {
   int vertex = -1;
 };
 
-// Projection frame of a chart, saved in .sc1 as a Sculptris patch: where
+// Projection frame of a chart, saved in the model file (Sculptris: patch): where
 // the chart starts in UV, its 3D center, and its axes (in-plane x and y as
 // laid out in the texture, then the normal).
 struct ChartFrame {

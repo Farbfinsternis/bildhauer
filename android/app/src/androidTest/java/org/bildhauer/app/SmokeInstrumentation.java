@@ -30,7 +30,7 @@ public final class SmokeInstrumentation extends Instrumentation {
 
     @Override public void onStart() {
         Bundle result = new Bundle();
-        File before = new File(getTargetContext().getCacheDir(),"smoke-before.sc1");
+        File before = new File(getTargetContext().getCacheDir(),"smoke-before.bh");
         try {
             Activity activity = startActivitySync(new Intent().setClassName(getTargetContext(),
                     "org.bildhauer.app.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -51,10 +51,10 @@ public final class SmokeInstrumentation extends Instrumentation {
             }
             event(down,MotionEvent.ACTION_UP,x+24*width*0.0035f,y+24*height*0.002f,0,MotionEvent.TOOL_TYPE_STYLUS);
             SystemClock.sleep(800);
-            File after=new File(getTargetContext().getCacheDir(),"smoke-after.sc1");
+            File after=new File(getTargetContext().getCacheDir(),"smoke-after.bh");
             file(2,after);
             if (Arrays.equals(original,Files.readAllBytes(after.toPath()))) throw new AssertionError("Stylus did not change the mesh");
-            File recovery=new File(getTargetContext().getFilesDir(),"recovery.sc1");
+            File recovery=new File(getTargetContext().getFilesDir(),"recovery.bh");
             if (!recovery.isFile() || recovery.length()==0) throw new AssertionError("Stroke recovery was not saved");
             Bitmap screenshot=getUiAutomation().takeScreenshot();
             try(FileOutputStream out=new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null),"smoke-stroke.png"))) {
@@ -67,7 +67,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             SystemClock.sleep(80);
             event(down,MotionEvent.ACTION_UP,60*density,107*density,0,MotionEvent.TOOL_TYPE_FINGER);
             SystemClock.sleep(500);
-            File undone=new File(getTargetContext().getCacheDir(),"smoke-undone.sc1");
+            File undone=new File(getTargetContext().getCacheDir(),"smoke-undone.bh");
             file(2,undone);
             if (!Arrays.equals(original,Files.readAllBytes(undone.toPath()))) throw new AssertionError("Undo did not restore the exact original SC1");
 

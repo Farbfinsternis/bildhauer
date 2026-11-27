@@ -1,7 +1,6 @@
-// Validates the .sc1 reader/writer and the mesh kernel against real files:
+// Validates the .sc1 import and the mesh kernel against real files:
 //   - the file is read to the last byte
-//   - version 8 files are written back byte-identical; older files survive a
-//     write/read cycle with the same content
+//   - it imports as a model with its paint data and export transform
 //   - the stored mesh builds without rejected triangles and passes validate()
 //   - with symmetry: the mirrored full mesh is a valid 2-manifold whose seam is
 //     closed; closed meshes have Euler characteristic 2
@@ -15,6 +14,7 @@
 
 #include "core/mesh.h"
 #include "core/symmetry.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 
 using namespace bh;
@@ -29,18 +29,6 @@ void check(bool ok, const std::string& file, const std::string& what) {
     ++failures;
     std::fprintf(stderr, "%s: %s\n", file.c_str(), what.c_str());
   }
-}
-
-bool sameContent(const Sc1File& a, const Sc1File& b) {
-  if (a.symmetry != b.symmetry || a.vertices.size() != b.vertices.size() || a.triangles.size() != b.triangles.size())
-    return false;
-  for (size_t i = 0; i < a.vertices.size(); ++i) {
-    const Sc1Vertex &x = a.vertices[i], &y = b.vertices[i];
-    if (!(x.pos == y.pos) || x.flags != y.flags || std::fabs(x.weight - y.weight) > 0.5f / 255) return false;
-  }
-  for (size_t i = 0; i < a.triangles.size(); ++i)
-    if (a.triangles[i].v != b.triangles[i].v || a.triangles[i].flag != b.triangles[i].flag) return false;
-  return a.polyList == b.polyList;
 }
 
 bool normalsAreUnit(const Mesh& m) {
@@ -65,16 +53,14 @@ void testFile(const std::string& path) {
               file.hasExtension ? file.extVersion : -1, file.vertices.size(), file.triangles.size(),
               int(file.symmetry), file.hasPolyList ? "yes" : "no", int(file.hasTexturing));
 
-  std::vector<uint8_t> written;
-  bool wrote = writeSc1(file, written, &err);
-  check(wrote, path, "write" + (wrote ? "" : ": " + err));
-  if (wrote) {
-    if (file.version == 8 && file.extVersion == 8) {
-      check(written == data, path, "byte-identical round trip");
-    } else {
-      Sc1File again;
-      check(readSc1(written, again, &err) && sameContent(file, again), path, "content survives upgrade to v8");
-    }
+  ModelFile imported;
+  bool ok = readModel(data, imported, &err);
+  check(ok && imported.imported && imported.warning.empty(), path,
+        "import as a model" + (ok ? imported.warning.empty() ? "" : ": " + imported.warning : ": " + err));
+  if (ok) {
+    check(imported.painted == (file.hasTexturing != 0), path, "import keeps the paint data");
+    check(imported.exportTransform.scale == file.extraA && imported.exportTransform.offset == file.extraVec, path,
+          "import keeps the export transform");
   }
 
   Mesh mesh;

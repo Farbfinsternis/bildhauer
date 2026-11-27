@@ -1,7 +1,7 @@
 # Android tablet and phone prototype
 
 The Android app lives in the same repository as the Windows application.
-It shares the mesh kernel, brushes, SC1/OBJ codecs, document operations,
+It shares the mesh kernel, brushes, the .bh/.sc1/OBJ codecs, document operations,
 camera state and stroke interaction. Windows-specific commands and handles
 are isolated in `src/platform/windows/`. Android uses a `GLSurfaceView`
 host with all native state confined to its render thread, OpenGL ES 3.0,
@@ -112,10 +112,12 @@ keystore to allow installation of updates without uninstalling the app.
 - Material... opens a panel of the built-in matcaps, as in Sculptris. Red wax,
   fitted to the Sculptris default, is the start material. With symmetry on, a
   faint light line marks the mirror plane on the mesh.
-- Open and Save use Android's document picker for unpainted SC1 models;
+- Open and Save use Android's document picker: Open reads unpainted .bh
+  models and imports unpainted Sculptris .sc1 files, Save writes .bh;
   OBJ exports geometry. Save creates a snapshot before opening the picker.
 - Recovery saves after settled strokes and on pause, using a temporary
-  file followed by rename. Like Sculptris, every launch starts with the
+  file followed by rename (`recovery.bh`; a `recovery.sc1` of an older version
+  is read once). Like Sculptris, every launch starts with the
   sphere; the session is restored only when Android recreates an activity it
   killed in the background, for example behind the document picker.
   Recovery is a single session, not a replacement for saving named models.
@@ -125,7 +127,7 @@ keystore to allow installation of updates without uninstalling the app.
 
 Painting, image/stamp import, collapsible panels, subdivision/reduce-all UI,
 advanced stylus calibration and large-mesh optimization remain follow-up
-work. Painted SC1 files are explicitly rejected, keeping
+work. Painted .bh and .sc1 files are explicitly rejected, keeping
 the current sculpt document intact. Import is limited to 64 MiB.
 
 ## Validation
@@ -150,7 +152,7 @@ pinch center and distance, extra fingers, lifting order and cancellation.
 
 The Android smoke instrumentation injects stylus events with varying
 pressure through the actual Android input path. It checks mesh changes,
-recovery creation, exact SC1 restoration through the Undo button, SC1
+recovery creation, exact .bh restoration through the Undo button, .bh
 reopening and OBJ export. It saves a screenshot in the app's external files
 directory as `smoke-stroke.png`. Run it with a model visible and no dialogs
 open; it temporarily sculpts the current model and restores it using Undo.

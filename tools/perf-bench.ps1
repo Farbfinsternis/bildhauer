@@ -4,7 +4,7 @@
 #
 #   .\tools\perf-bench.ps1 -Device pc
 #   .\tools\perf-bench.ps1 -Device android -Serial <adb-serial>
-#   .\tools\perf-bench.ps1 -Device pc -Triangles 10000 -Model my.sc1
+#   .\tools\perf-bench.ps1 -Device pc -Triangles 10000 -Model my.bh
 param(
   [Parameter(Mandatory)][ValidateSet('pc', 'android')][string]$Device,
   [string]$Serial,
@@ -32,7 +32,7 @@ Invoke-Vs "`"$vsCmake`" --build `"$root\build-release`" --target perf_bench bild
 $bench = Join-Path $root 'build-release\perf_bench.exe'
 $files = @()
 foreach ($count in $Triangles) {
-  $file = Join-Path $models "sphere-$count.sc1"
+  $file = Join-Path $models "sphere-$count.bh"
   if (-not (Test-Path $file)) { & $bench --generate $count $file; if ($LASTEXITCODE -ne 0) { throw 'Generating a model failed' } }
   $files += $file
 }
@@ -100,7 +100,7 @@ foreach ($file in $files) {
   }
 
   # Frame times in the real app, on its real surface.
-  & $adb @target shell "am force-stop org.bildhauer.app; run-as org.bildhauer.app cp $remote/$name files/bench.sc1"
+  & $adb @target shell "am force-stop org.bildhauer.app; run-as org.bildhauer.app cp $remote/$name files/bench.model"
   & $adb @target logcat -c
   & $adb @target shell 'am start -W -n org.bildhauer.app/.MainActivity --ez bench true' | Out-Null
   $log = @()
@@ -115,6 +115,6 @@ foreach ($file in $files) {
     if ($line -match 'Bench stroke (.*)') { Write-Host "  $($Matches[1])" }
   }
   if (-not ($log -match 'Bench done')) { Write-Warning "No frame times for $name; is the screen on and unlocked?" }
-  & $adb @target shell "am force-stop org.bildhauer.app; run-as org.bildhauer.app rm -f files/bench.sc1; rm -f $remote/$name"
+  & $adb @target shell "am force-stop org.bildhauer.app; run-as org.bildhauer.app rm -f files/bench.model; rm -f $remote/$name"
 }
 & $adb @target shell "rm -rf $remote"

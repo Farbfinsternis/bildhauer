@@ -15,14 +15,14 @@ void commandNew() {
 
 void commandOpen() {
   if (!confirmDiscard()) return;
-  std::string path = openFileDialog(windowsHost.hwnd, kSc1Filter);
+  std::string path = openFileDialog(windowsHost.hwnd, kOpenFilter);
   if (path.empty()) return;
   std::string err;
   if (!loadModel(path, &err)) app.status = "cannot open " + fileName(path) + ": " + err;
 }
 
 void commandSaveAs() {
-  std::string path = saveFileDialog(windowsHost.hwnd, kSc1Filter, app.savePath.empty() ? defaultSavePath() : app.savePath, "sc1");
+  std::string path = saveFileDialog(windowsHost.hwnd, kBhFilter, app.savePath.empty() ? defaultSavePath() : app.savePath, "bh");
   if (path.empty()) return;
   std::string err;
   if (saveModel(path, &err)) {
@@ -36,12 +36,12 @@ void commandSaveAs() {
 
 void commandExportObj() {
   std::string base = app.savePath.empty() ? defaultSavePath() : app.savePath;
-  if (base.size() > 4 && base.substr(base.size() - 4) == ".sc1") base.resize(base.size() - 4);
+  if (base.size() > 3 && base.substr(base.size() - 3) == ".bh") base.resize(base.size() - 3);
   std::string path = saveFileDialog(windowsHost.hwnd, kObjFilter, base + ".obj", "obj");
   if (path.empty()) return;
   ObjExport options;
-  options.scale = app.file.extraA;
-  options.offset = app.file.extraVec;
+  options.scale = app.exportTransform.scale;
+  options.offset = app.exportTransform.offset;
   options.normals = app.exportNormals;
   if (app.paintMode) options.uvs = &app.texmap;
   std::string err;

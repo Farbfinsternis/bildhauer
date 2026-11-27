@@ -18,6 +18,7 @@
 #include "core/pick.h"
 #include "core/reduce.h"
 #include "core/relax.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 

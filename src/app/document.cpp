@@ -75,7 +75,7 @@ void newModel() {
   resetDocument();
   makeIcosphere(app.mesh, 3);
   symmetryOn(app.mesh);  // Sculptris starts with symmetry on
-  app.file = Sc1File{};
+  app.exportTransform = ExportTransform{};
   app.path.clear();
   frameModel();
 }
@@ -111,28 +111,25 @@ const char* axisViewName(const Camera& camera) {
 
 bool loadModel(const std::string& path, std::string* error) {
   std::vector<uint8_t> data;
-  Sc1File file;
-  Mesh mesh;
+  ModelFile file;
   if (!readBinaryFile(path, data)) {
     if (error) *error = "cannot read the file";
     return false;
   }
-  if (!readSc1(data, file, error) || !sc1ToMesh(file, mesh, error)) return false;
+  if (!readModel(data, file, error)) return false;
   resetDocument();
-  app.mesh = std::move(mesh);
-  app.file = std::move(file);
+  app.mesh = std::move(file.mesh);
+  app.exportTransform = file.exportTransform;
   app.path = path;
-  app.status.clear();
-  if (app.file.hasTexturing) {  // painted: open in paint mode with the stored UVs and images
-    Sc1Texturing tex;
-    std::unique_ptr<Canvas> canvas;
+  // A .bh is saved back where it came from; an imported .sc1 is never
+  // written, so Save asks for a .bh name first.
+  if (!file.imported) app.savePath = path;
+  app.status = file.warning;
+  if (file.painted) {  // open in paint mode with the stored UVs and images
+    app.texmap = std::move(file.map);
+    auto canvas = std::make_unique<Canvas>(app.mesh, app.texmap, file.imageWidth, file.imageHeight);
     std::string err;
-    bool ok = decodeTexturing(app.file, tex, &err) && texturingToMapping(tex, app.mesh, app.texmap, &err);
-    if (ok) {
-      canvas = std::make_unique<Canvas>(app.mesh, app.texmap, tex.color.w, tex.color.h);
-      ok = texturingToCanvas(tex, *canvas, &err);
-    }
-    if (ok) {
+    if (paintToCanvas(file, *canvas, &err)) {
       app.canvas = std::move(canvas);
       app.tangents = computeTangents(app.mesh, app.texmap);
       app.paintMode = true;
@@ -142,28 +139,29 @@ bool loadModel(const std::string& path, std::string* error) {
       app.status = "paint data not loaded: " + err;
     }
   }
+  if (file.imported && app.status.empty()) app.status = "imported a Sculptris file; Save writes a .bh file";
   frameModel();
   app.mesh.tree();  // built now, not under the first touch
   return true;
 }
 
 bool saveModel(const std::string& path, std::string* error) {
-  if (app.paintMode) meshToSc1(app.mesh, app.file, app.texmap, *app.canvas);
-  else meshToSc1(app.mesh, app.file);
   std::vector<uint8_t> data;
-  if (!writeSc1(app.file, data, error)) return false;
-  if (!writeBinaryFile(path, data)) {
-    if (error) *error = "cannot write " + path;
-    return false;
-  }
-  return true;
+  writeBh(app.mesh, app.exportTransform, app.paintMode ? &app.texmap : nullptr, app.paintMode ? app.canvas.get() : nullptr,
+          data);
+  return replaceBinaryFile(path, data, error);
 }
 
 std::string defaultSavePath() {
   std::string out = app.path.empty() ? std::string("untitled") : app.path;
-  if (out.size() > 4 && out.substr(out.size() - 4) == ".sc1") out.resize(out.size() - 4);
-  if (out.size() < 10 || out.substr(out.size() - 10) != "_bildhauer") out += "_bildhauer";
-  return out + ".sc1";
+  for (const char* ext : {".sc1", ".bh"}) {
+    const size_t n = std::char_traits<char>::length(ext);
+    if (out.size() > n && out.compare(out.size() - n, n, ext) == 0) {
+      out.resize(out.size() - n);
+      break;
+    }
+  }
+  return out + ".bh";
 }
 
 bool pushUndo() {

@@ -33,6 +33,8 @@ add_library(bildhauer_core
   src/core/symmetry.cpp
   src/core/tessellate.cpp
   src/core/texmap.cpp
+  src/io/bh.cpp
+  src/io/binary.cpp
   src/io/obj.cpp
   src/io/sc1.cpp
 )
@@ -131,6 +133,10 @@ add_test(NAME grab COMMAND grab_test)
 add_executable(release_test tests/release_test.cpp)
 target_include_directories(release_test PRIVATE src)
 add_test(NAME release COMMAND release_test)
+
+add_executable(bh_test tests/bh_test.cpp)
+target_link_libraries(bh_test PRIVATE bildhauer_core)
+add_test(NAME bh COMMAND bh_test ${BILDHAUER_SC1_SAMPLES})
 
 add_executable(sc1_test tests/sc1_test.cpp)
 target_link_libraries(sc1_test PRIVATE bildhauer_core)

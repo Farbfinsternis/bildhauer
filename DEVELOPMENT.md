@@ -45,12 +45,15 @@ src/                  implementation (C++20, OpenGL)
                       (tessellate), collapse + reduction (reduce), relaxation +
                       beautify (relax), subdivision, symmetry, UV atlas
                       (texmap), painting (paint)
-  io/                 .sc1 reader/writer, mesh loading, OBJ export
+  io/                 .bh model file (bh, docs/bh-format.md), .sc1 import (sc1),
+                      byte buffers and file writing (binary), OBJ export
 third_party/
   imgui/              Dear ImGui 1.92.9 (MIT, see its LICENSE.txt) with the Win32
                       and OpenGL 2 backends; only what the viewer needs
 tests/
-  sc1_test.cpp        validates io + mesh kernel against real .sc1 files
+  bh_test.cpp         .bh round trip (generated model, painted, imported samples),
+                      damaged, cut off and newer files, unknown chunks
+  sc1_test.cpp        validates the .sc1 import + mesh kernel against real .sc1 files
   ops_test.cpp        runs every mesh operation and checks validity and topology
   brush_test.cpp      picking and all 11 brushes on real meshes
   texmap_test.cpp     UV atlas on every sample, stored UVs of painted files
@@ -113,8 +116,8 @@ peak memory and frame times. It simulates no input. The results go to
 `build/perf/results.csv` and `build/perf/render.csv`.
 
 ```powershell
-.\tools\perf-bench.ps1 -Device pc -Model my.sc1
-.\tools\perf-bench.ps1 -Device android -Serial <adb-serial> -Model my.sc1
+.\tools\perf-bench.ps1 -Device pc -Model my.bh
+.\tools\perf-bench.ps1 -Device android -Serial <adb-serial> -Model my.bh
 ```
 
 The Android device needs a debug build of the app installed, and its screen
@@ -168,9 +171,11 @@ Shift smooths), RMB or Alt+LMB orbit, MMB pan, wheel zoom.
 
 Keys in both modes: Ctrl+N new, Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save
 as, Ctrl+Z undo, W wireframe; `[` `]` (or `,` `.`) size of the current tool,
-with Ctrl its strength (also `-` `=`). Save asks for the file the first time
-(suggesting `<name>_bildhauer.sc1`), so a loaded file is never overwritten
-without asking; New, Open and closing ask to save unsaved changes.
+with Ctrl its strength (also `-` `=`). Open reads `.bh` files and imports
+Sculptris `.sc1` files (docs/bh-format.md). Save writes `.bh` only: back to
+the `.bh` that was opened, or, for a new model or an imported `.sc1`, asking
+for the file first (suggesting `<name>.bh`), so an imported `.sc1` is never
+overwritten. New, Open and closing ask to save unsaved changes.
 
 Sculpt mode, keys as in Sculptris: D Draw, B Smooth, G Grab, C Inflate,
 F Flatten, V Pinch, M Mask, E Crease, R Rotate, T Scale, Y Reduce brush;
@@ -201,14 +206,14 @@ like a hard-light layer, with the bump normals. Materials: L adds a layer (up
 to 15), 0-9 choose what Paint color paints (0 the color layer, n the mask of
 layer n), M cycles the built-in matcaps of that slot, O loads a matcap image
 for it, C toggles Colored, A additive blending, H hides the layer. Matcap
-images named in a painted .sc1 are loaded from where the file says, if they
+images named in a painted model are loaded from where the file says, if they
 exist.
 
 `--snapshot out.png [--demo] [--paint] [--symmetry-off] [--bump-normals] [--save] [--no-ui]
 [--brush-mask image] [--brush-texture image] [--heightmask] [--cavity]
 [--export-obj file.obj] [--obj-normals] [--tool-ring 0..1] [--brush-menu] [--brush-menu-panel n] [--brush-menu-size]`
 renders one frame (after a few demo strokes, in paint mode with paint strokes
-and a gold layer; --brush-mask also shapes the sculpt strokes; --save saves as `<name>_bildhauer.sc1` first; --tool-ring holds the tool ring between closed and open; --brush-menu shows the brush menu open, --brush-menu-panel with segment n's panel, --brush-menu-size with Size pointed at and the ring faded) and exits.
+and a gold layer; --brush-mask also shapes the sculpt strokes; --save saves as `<name>.bh` first (over an opened `.bh`); --tool-ring holds the tool ring between closed and open; --brush-menu shows the brush menu open, --brush-menu-panel with segment n's panel, --brush-menu-size with Size pointed at and the ring faded) and exits.
 
 The test data is not part of the repository. By default the tests use the
 `.sc1` files from `BILDHAUER_SCULPTRIS_DIR` (`data/`, `models/`) and
@@ -233,7 +238,7 @@ an MCP server. Without a native engine it only covers engine-free PE checks
 
 | Area | Status | Key functions |
 |---|---|---|
-| `.sc1` format | done, round-trip byte-identical | `writemesh` 0x4419F0, `readmesh` 0x443912 |
+| `.sc1` format | done; since 2026-11-27 bildhauer only imports it and saves its own `.bh` | `writemesh` 0x4419F0, `readmesh` 0x443912 |
 | Mesh data structure (vertex/edge/triangle stores) | documented | `AddTriangle` 0x40B2A0, `VertexAddTriangle` 0x40A010 |
 | Dynamic tessellation (splitting edges under the brush) | documented | `Tesselate` 0x40D220, `TesselateForBrush` 0x415000 |
 | Reduction (collapsing edges), beautify | documented | `CollapseEdge` 0x40E5F0, `ReduceMesh` 0x4105F0 |
@@ -251,7 +256,8 @@ Implementation:
 | Area | Status |
 |---|---|
 | Mesh kernel (stores, add/remove triangle, normals, validation) | done (`src/core`), tested on all samples |
-| `.sc1` read/write, mesh loading, mirroring | done (`src/io`); v8 round trip byte-identical, v0 upgrades to v8 |
+| `.bh` model file (mesh, mask, quads, export transform, paint data) | done (`src/io/bh`, docs/bh-format.md); round trip byte-identical, damaged and newer files refused, unknown chunks skipped |
+| `.sc1` import, mesh loading, mirroring | done (`src/io/sc1`); every known version, painted files included; never written |
 | OBJ export as Sculptris writes it (export transform, mirrored half, UVs in paint mode, quads) | done (`src/io/obj`, File menu); re/docs/obj.md, read back and checked on all samples |
 | Edge split, brush tessellation, collapse, reduction, beautify, subdivision (incl. quads) | done (`src/core`); topology kept on all samples and a quad cube |
 | Brushes (all 11), strokes, picking | done (`src/core`); tested on all samples |

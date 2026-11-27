@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include "core/brush.h"
 #include "core/pick.h"
+#include "io/binary.h"
 #include "io/sc1.h"
 #include "test_util.h"
 
